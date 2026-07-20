@@ -27,6 +27,8 @@
 - `src/VolumeActivationConsole/app.manifest`：管理员权限、系统兼容性和 DPI 声明。
 - `build.ps1`：`win-x64` / `win-arm64` 单文件发布及 ZIP 打包。
 - `.github/workflows/build.yml`：Windows GitHub Actions 构建入口。
+- `.github/workflows/release.yml`：从指定成功构建中核验并发布 GitHub Release。
+- `docs/releases/`：各版本 Release Notes；文件名必须与版本标签一致。
 
 保持当前轻量架构。没有明确需求时，不引入 MVVM 框架、依赖注入容器、遥测、服务端或自动更新机制。
 
@@ -66,6 +68,6 @@ dotnet build .\src\VolumeActivationConsole\VolumeActivationConsole.csproj -c Rel
 - 先读取 `PROJECT_CONTEXT.md`，再按任务需要读取相关源文件；不要一次性加载全部代码。
 - 只做本轮必要改动，不回滚用户已有内容，不顺手扩大功能范围。
 - 涉及真实授权配置、删除、发布、推送、签名或上传产物时，先确认目标和安全开关。
+- GitHub Release 必须来自同一版本标签的成功构建，上传前检查 ZIP 完整性、EXE 存在性和 SHA-256；不得把未验收或来源不明的本地文件直接发布。
 - 修改后同步更新 `PROJECT_CONTEXT.md` 的当前状态、验证结果、接力点和风险；架构、安全边界或构建方式变化时同步更新本文件与 `README.md`。
 - 交付说明必须区分：本地源码完成、Windows 构建通过、真实运行验收、发布产物生成、对外发布。未发生的阶段不得声称完成。
-

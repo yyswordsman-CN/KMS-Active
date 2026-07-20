@@ -1,0 +1,97 @@
+name: Publish GitHub Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag, for example v1.0.0
+        required: true
+        type: string
+      run_id:
+        description: Successful Build Windows App run for the same tag
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate release source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          BUILD_RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]
+
+          tag_sha=$(git rev-list -n 1 "$RELEASE_TAG")
+          run_sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" --jq '.head_sha')
+          run_conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" --jq '.conclusion')
+
+          [[ "$tag_sha" == "$run_sha" ]]
+          [[ "$run_conclusion" == "success" ]]
+
+      - name: Download build artifacts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p downloaded release-assets
+          gh run download "$BUILD_RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name VolumeActivationConsole-win-x64 \
+            --name VolumeActivationConsole-win-arm64 \
+            --dir downloaded
+
+          x64_zip=$(find downloaded -type f -name 'VolumeActivationConsole-win-x64.zip' -print -quit)
+          arm64_zip=$(find downloaded -type f -name 'VolumeActivationConsole-win-arm64.zip' -print -quit)
+          [[ -n "$x64_zip" ]]
+          [[ -n "$arm64_zip" ]]
+          cp "$x64_zip" "$arm64_zip" release-assets/
+
+      - name: Verify release archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          for archive in release-assets/*.zip; do
+            unzip -tq "$archive"
+            unzip -Z1 "$archive" | grep -Eq '(^|/)VolumeActivationConsole\.exe$'
+          done
+          cd release-assets
+          sha256sum ./*.zip > SHA256SUMS.txt
+
+      - name: Create or update release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          notes_file="docs/releases/$RELEASE_TAG.md"
+          [[ -f "$notes_file" ]]
+          release_title="Volume Activation Console ${RELEASE_TAG#v}"
+
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/*.zip release-assets/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "$release_title" --notes-file "$notes_file" --latest
+          else
+            gh release create "$RELEASE_TAG" release-assets/*.zip release-assets/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" --verify-tag --title "$release_title" \
+              --notes-file "$notes_file" --latest
+          fi
+

@@ -74,6 +74,14 @@ artifacts/VolumeActivationConsole-win-x64.zip
 
 仓库包含 `.github/workflows/build.yml`，在 `windows-latest` 上构建 `win-x64` 和 `win-arm64` 单文件版本并上传 Artifact。
 
+## Releases
+
+正式版本在 [GitHub Releases](https://github.com/yyswordsman-CN/KMS-Active/releases) 发布，提供 `win-x64`、`win-arm64` ZIP 和 `SHA256SUMS.txt`。Workflow Artifact 仅用于构建验证，不作为长期公开下载入口。
+
+发布工作流 `.github/workflows/release.yml` 仅允许手动触发，并要求版本标签与成功构建的提交完全一致；发布前会检查 ZIP 完整性及 `VolumeActivationConsole.exe`，再生成 SHA-256 校验文件。
+
+当前二进制未进行代码签名，Windows 可能显示 SmartScreen 提示。GitHub Actions 构建成功不等于 Windows 真机运行验收完成。
+
 ## 许可证
 
 MIT。此应用没有复制 `netnr/kms` 的代码；该仓库只作为评审对象和需求来源。
