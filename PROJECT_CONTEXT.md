@@ -20,9 +20,10 @@
 - 已有 `win-x64` / `win-arm64` 自包含单文件构建脚本及 GitHub Actions 工作流。
 - 已有 README、MIT License、源项目评审与边界说明。
 - 已初始化 Git，默认分支为 `main`；公开远端为 `https://github.com/yyswordsman-CN/KMS-Active`。
-- 修复提交 `8fb2b76` 已通过 GitHub Actions Windows 构建，`win-x64` 与 `win-arm64` 均成功生成 Artifact。
+- 正式版本 `v1.0.0` 已发布为 GitHub Latest Release，包含 x64、ARM64 ZIP 和 SHA-256 校验文件。
+- `v1.0.0` 标签指向提交 `eabfb48`；标签源码已通过 GitHub Actions 运行 `29759895805` 的双架构构建。
 - 尚未在 Windows 真机启动应用或执行任何真实授权操作；CI 构建通过不等于运行态验收完成。
-- 当前未发现自动化测试项目，也没有代码签名、安装包或正式 Release 记录可供本地核验。
+- 当前未发现自动化测试项目；正式 Release 已发布，但仍没有代码签名或安装包。
 
 ## 3. 关键架构
 
@@ -59,15 +60,16 @@
 | 项目结构与关键配置静态检查 | 已完成 | 已读取 README、评审、项目文件、构建脚本、工作流和核心服务 |
 | 安全边界静态核对 | 已完成 | 当前核心服务仅封装 `/skms`、`/ckms`、`/ato`、`/dli`、`/dlv`、`/xpr` |
 | GitHub 公开仓库 | 已创建 | `yyswordsman-CN/KMS-Active`，默认分支为 `main` |
-| Windows Release 构建 | 已完成 | GitHub Actions 运行 `29759107681`：x64、ARM64 均成功 |
-| `win-x64` / `win-arm64` ZIP | 已生成 | 两个 Workflow Artifact 已上传，名称分别为 `VolumeActivationConsole-win-x64`、`VolumeActivationConsole-win-arm64` |
+| Windows Release 构建 | 已完成 | `v1.0.0` 标签构建运行 `29759895805`：x64、ARM64 均成功 |
+| `win-x64` / `win-arm64` ZIP | 已核验 | 发布工作流检查 ZIP 可读且包含 `VolumeActivationConsole.exe` |
+| GitHub Release | 已发布 | `v1.0.0` 为 Latest Release；两个 ZIP 和 `SHA256SUMS.txt` 均已上传 |
 | Windows 11 UI 与 UAC | 未验收 | 需真机检查启动、DPI、Mica、导航和失败态 |
 | 只读授权诊断 | 未验收 | 不应从源码存在推断真实运行成功 |
 | 真实 KMS 写操作 | 未执行 | 只有明确授权的隔离测试机和组织 KMS 才允许验证 |
 
 ## 6. 已知风险与限制
 
-- 当前是首次开源提交，尚无历史 Release、版本标签和稳定性基线。
+- `v1.0.0` 是首个公开 Release，尚无跨版本稳定性基线。
 - 项目没有自动化测试；主机校验、命令参数拼装、授权状态映射和报告序列化主要依赖人工检查。
 - WPF、WMI、Windows 注册表、Mica 和 `slmgr.vbs` 均是 Windows 专用能力，macOS 不能完成等价运行验收。
 - 应用清单要求管理员权限，意味着只读查询也会触发 UAC；是否需要进一步降低权限面尚未形成新决策。
@@ -77,12 +79,12 @@
 
 ## 7. 当前接力点
 
-Windows CI 构建基线已经建立，两个架构的 ZIP Artifact 均已生成。下一步应在 Windows 11 真机完成只读运行验收，再决定是否继续功能或 UI 迭代。
+`v1.0.0` 已完成标签构建、ZIP/EXE 校验、SHA-256 生成和 Latest Release 发布。下一步应在 Windows 11 真机完成只读运行验收，再决定是否继续功能或 UI 迭代。
 
 建议优先级：
 
 1. 在不改授权配置的前提下完成 Windows 11 启动、状态刷新、诊断命令、报告导出和 DPI/窗口布局冒烟测试。
 2. 为纯逻辑补最小单元测试，优先覆盖主机校验、授权状态/期限映射和报告输出；真实 `slmgr` 写操作保持人工受控。
-3. 若进入对外分发，补代码签名与 GitHub Release 发布流程，不把临时 Workflow Artifact 当正式 Release。
+3. 若继续扩大分发，补代码签名与 SmartScreen 信誉建设；正式下载统一使用 GitHub Release，不把临时 Workflow Artifact 当长期入口。
 
 任何后续任务完成后，更新本文件的“当前状态”“验证记录”“已知风险”和“当前接力点”。
